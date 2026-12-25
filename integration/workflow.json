@@ -14,20 +14,20 @@
         0,
         0
       ],
-      "id": "d82a1d67-fe34-4c84-b1c8-dfe43f846c9f",
+      "id": "7906b79c-136c-4dfc-b219-dc445dea2ad1",
       "name": "Webhook"
     },
     {
       "parameters": {
-        "jsCode": "const bakuTime = new Intl.DateTimeFormat('en-GB', {\n  timeZone: 'Asia/Baku',\n  day: '2-digit',\n  month: 'short',\n  year: 'numeric',\n  hour: '2-digit',\n  minute: '2-digit',\n  second: '2-digit',\n  hourCycle: 'h23',\n});\n\nreturn $input.all().flatMap(({ json }) => {\n  const alert = json.body;\n  if (String(alert?.rule?.id) !== '100741') return [];\n\n  // Convert Wazuh's UTC offset to the ISO 8601 format.\n  const timestamp = String(alert.timestamp ?? '').replace(\n    /([+-]\\d{2})(\\d{2})$/,\n    '$1:$2',\n  );\n  const date = new Date(timestamp);\n  const time = Number.isNaN(date.getTime())\n    ? 'Unavailable'\n    : `${bakuTime.format(date)} (Baku)`;\n\n  const title = alert.test === true\n    ? '🧪 [TEST] AEGIS SOC · WEB ALERT'\n    : '🚨 AEGIS SOC · WEB ALERT';\n\n  const message = [\n    title,\n    'Repeated HTTP 404 Responses',\n    '',\n    `🖥 Host — ${alert.agent?.name ?? 'Unknown'}`,\n    `📋 Rule — ${alert.rule.id} · Level ${alert.rule.level ?? 'Unknown'}`,\n    `🕒 Time — ${time}`,\n    '',\n    'Wazuh detected five HTTP 404 responses from the same source within 60 seconds.',\n  ].join('\\n');\n\n  return [{ json: { message } }];\n});"
+        "jsCode": "const bakuTime = new Intl.DateTimeFormat('en-GB', {\n  timeZone: 'Asia/Baku',\n  day: '2-digit',\n  month: 'short',\n  year: 'numeric',\n  hour: '2-digit',\n  minute: '2-digit',\n  second: '2-digit',\n  hourCycle: 'h23',\n});\n\nreturn $input.all().map(({ json }) => {\n  const alert = json.body ?? {};\n  const rule = alert.rule ?? {};\n  const data = alert.data ?? {};\n  const windows = data.win?.eventdata ?? {};\n  const level = Number(rule.level);\n\n  const timestamp = String(alert.timestamp ?? '').replace(\n    /([+-]\\d{2})(\\d{2})$/,\n    '$1:$2',\n  );\n\n  const date = new Date(timestamp);\n  const time = Number.isNaN(date.getTime())\n    ? 'Unavailable'\n    : `${bakuTime.format(date)} (Baku)`;\n\n  const priority = level >= 13\n    ? '🔴 AEGIS SOC · CRITICAL ALERT'\n    : '🟠 AEGIS SOC · HIGH SEVERITY ALERT';\n\n  const sourceIp = data.srcip ?? windows.ipAddress;\n  const destinationIp = data.dstip;\n  const user = windows.targetUserName ?? data.dstuser;\n\n  const lines = [\n    alert.test === true ? `🧪 [TEST] ${priority}` : priority,\n    '',\n    `🖥 Host — ${alert.agent?.name ?? 'Unknown'}`,\n    `⚠️ Wazuh Level — ${level}/15`,\n    `📋 Rule ID — ${rule.id ?? 'Unknown'}`,\n    `🔍 Detection — ${rule.description ?? 'Description unavailable'}`,\n  ];\n\n  if (sourceIp) lines.push(`🌐 Source IP — ${sourceIp}`);\n  if (destinationIp) lines.push(`🎯 Destination IP — ${destinationIp}`);\n  if (user) lines.push(`👤 User — ${user}`);\n\n  lines.push(\n    `🕒 Time — ${time}`,\n    '',\n    'Action — Review the alert in Wazuh and investigate.',\n  );\n\n  return {\n    json: {\n      message: lines.join('\\n').slice(0, 3500),\n    },\n  };\n});"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        224,
+        448,
         0
       ],
-      "id": "53745334-3d2f-4099-9ff2-e3c22abcb4e8",
+      "id": "68e3bc1e-4c4e-44de-adb2-16d3a0721dcc",
       "name": "Code in JavaScript"
     },
     {
@@ -41,11 +41,44 @@
       "type": "n8n-nodes-base.telegram",
       "typeVersion": 1.3,
       "position": [
-        448,
+        672,
         0
       ],
-      "id": "265e9299-29f5-43d5-98e8-18aff8da70e5",
+      "id": "507e61dc-1fb0-4b9f-99ff-11d5d0ebf7a0",
       "name": "Send a text message"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "f8ef27bf-9e9c-460c-8765-1a85db88ec21",
+              "leftValue": "={{ Number($json.body?.rule?.level ?? 0) }}",
+              "rightValue": 11,
+              "operator": {
+                "type": "number",
+                "operation": "gte"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        224,
+        0
+      ],
+      "id": "14893e91-b57c-4931-9fb5-d4413dec7f6f",
+      "name": "If"
     }
   ],
   "connections": {
@@ -53,7 +86,7 @@
       "main": [
         [
           {
-            "node": "Code in JavaScript",
+            "node": "If",
             "type": "main",
             "index": 0
           }
@@ -65,6 +98,17 @@
         [
           {
             "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
             "type": "main",
             "index": 0
           }

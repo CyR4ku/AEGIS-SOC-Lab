@@ -6,22 +6,52 @@ from urllib.request import Request, urlopen
 
 alert = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
 rule = alert.get("rule", {})
-if str(rule.get("id")) != "100741":
+
+try:
+    level = int(rule.get("level", 0))
+except (TypeError, ValueError):
     sys.exit(0)
 
+if not 11 <= level <= 15:
+    sys.exit(0)
+
+data = alert.get("data", {})
+windows = data.get("win", {}).get("eventdata", {})
+
 payload = {
-    "agent": {"name": alert.get("agent", {}).get("name")},
-    "rule": {"id": "100741", "level": rule.get("level")},
+    "agent": alert.get("agent", {}),
+    "rule": {
+        "id": rule.get("id"),
+        "level": level,
+        "description": rule.get("description"),
+    },
     "timestamp": alert.get("timestamp"),
+    "data": {
+        "srcip": data.get("srcip"),
+        "dstip": data.get("dstip"),
+        "dstuser": data.get("dstuser"),
+        "win": {
+            "eventdata": {
+                "ipAddress": windows.get("ipAddress"),
+                "targetUserName": windows.get("targetUserName"),
+            }
+        },
+    },
 }
 
-key = Path("/var/ossec/etc/aegis-n8n.key").read_text(encoding="utf-8").strip()
+key = Path("/var/ossec/etc/aegis-n8n.key").read_text(
+    encoding="utf-8"
+).strip()
+
 request = Request(
     sys.argv[3],
     data=json.dumps(payload).encode("utf-8"),
-    headers={"Content-Type": "application/json", "X-AEGIS-Webhook-Key": key},
+    headers={
+        "Content-Type": "application/json",
+        "X-AEGIS-Webhook-Key": key,
+    },
     method="POST",
 )
 
-with urlopen(request, timeout=5):
+with urlopen(request, timeout=10):
     pass

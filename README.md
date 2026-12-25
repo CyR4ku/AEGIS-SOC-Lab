@@ -8,11 +8,13 @@ I built AEGIS in VMware Workstation to practice investigating events across a fi
 
 ## The test that made me check the archive
 
-At 14:08:20 UTC, all five requests appeared in the Wazuh archive under rule `100740`. I was waiting for a notification, but the integration only forwards `100741`. Checking the rule ID narrowed the problem down to correlation before I changed anything in n8n.
+At 14:08:20 UTC, all five requests appeared in the Wazuh archive under rule `100740`. I was waiting for a notification, but at that stage the integration only forwarded `100741`. Checking the rule ID narrowed the problem down to correlation before I changed anything in n8n.
 
 I repeated the test with a two-second pause. This time I found four earlier records in `previous_output` and the fifth in `full_log`. I could verify the result by counting the requests. The cause of the earlier burst behavior remains open.
 
-![Telegram delivery for rule 100741](docs/alert.png)
+![Initial Telegram delivery for rule 100741](docs/alert.png)
+
+The screenshot records the initial web-alert test. The final notification policy forwards Wazuh levels 11–15. Rule 100741 remains level 7 and is available in Wazuh and the dashboard.
 
 ## Lab layout
 
@@ -58,6 +60,16 @@ Look for the unique paths in `wazuh-archives-*` and search `wazuh-alerts-*` for 
 ```text
 rule.id:"100710" OR rule.id:"100730" OR rule.id:"100741"
 ```
+
+## Notification policy
+
+The manager integration uses `<level>11</level>`. The Python script validates levels 11–15 and posts the host, rule ID, description, level, timestamp and selected IP/user fields to the local authenticated webhook. The n8n workflow follows `Webhook → If → Code in JavaScript → Telegram`.
+
+The If node compares `Number($json.body?.rule?.level ?? 0)` with 11 using **is greater than or equal to**. Its true branch formats the message. The false branch ends processing. Levels 11–12 use the High title and 13–15 use Critical. These titles are presentation choices for this workflow. Times are shown in Asia/Baku.
+
+I checked the boundary through the webhook and the integration script, then injected two synthetic JSON events into the manager analysis queue using temporary rules. Wazuh recorded rule 100798 at level 10 and rule 100799 at level 11. Telegram delivery for 100799 was confirmed at 23:04:21 UTC on 25 December 2026, displayed as 03:04:21 Baku on 26 December. The temporary rules are excluded from this repository. Their removal was instructed after validation and is a final local cleanup check.
+
+All ten permanent custom lab rules have levels 5–10. Their alerts remain available in Wazuh. Future built-in or custom alerts at level 11 or above follow the notification policy. The Nginx loop above validates detection and dashboard collection under the final settings.
 
 ## Reusing the files
 
