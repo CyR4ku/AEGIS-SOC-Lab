@@ -1,0 +1,10 @@
+<group name="aegis,firewall,">
+  <rule id="100710" level="6">
+    <if_sid>87701</if_sid>
+    <srcip>10.20.10.20</srcip>
+    <dstip>10.20.20.10</dstip>
+    <protocol type="pcre2">^tcp$</protocol>
+    <dstport type="pcre2">^80$</dstport>
+    <description>AEGIS: OPNsense blocked CLIENT01 to WEB01 TCP/80</description>
+  </rule>
+</group>

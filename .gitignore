@@ -1,0 +1,5 @@
+*.key
+.env
+*.pem
+config-OPNsense*.xml
+*.tar.gz

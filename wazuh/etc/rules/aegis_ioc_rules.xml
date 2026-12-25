@@ -1,0 +1,7 @@
+<group name="aegis,threat_intel,firewall,">
+  <rule id="100750" level="9">
+    <if_sid>87701</if_sid>
+    <list field="srcip" lookup="address_match_key">etc/lists/aegis-ioc-ip</list>
+    <description>AEGIS: Blocked source IP matched IOC list: $(srcip)</description>
+  </rule>
+</group>

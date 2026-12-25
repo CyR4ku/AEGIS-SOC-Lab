@@ -1,0 +1,27 @@
+#!/usr/bin/python3
+import json
+import sys
+from pathlib import Path
+from urllib.request import Request, urlopen
+
+alert = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
+rule = alert.get("rule", {})
+if str(rule.get("id")) != "100741":
+    sys.exit(0)
+
+payload = {
+    "agent": {"name": alert.get("agent", {}).get("name")},
+    "rule": {"id": "100741", "level": rule.get("level")},
+    "timestamp": alert.get("timestamp"),
+}
+
+key = Path("/var/ossec/etc/aegis-n8n.key").read_text(encoding="utf-8").strip()
+request = Request(
+    sys.argv[3],
+    data=json.dumps(payload).encode("utf-8"),
+    headers={"Content-Type": "application/json", "X-AEGIS-Webhook-Key": key},
+    method="POST",
+)
+
+with urlopen(request, timeout=5):
+    pass

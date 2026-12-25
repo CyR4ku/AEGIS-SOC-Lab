@@ -1,0 +1,16 @@
+<group name="aegis,windows,authentication_failed,">
+  <rule id="100721" level="8" frequency="5" timeframe="120">
+    <if_sid>60122</if_sid>
+    <if_matched_sid>60122</if_matched_sid>
+    <same_field>win.eventdata.targetUserName</same_field>
+    <same_field>win.eventdata.targetDomainName</same_field>
+    <same_field>win.system.computer</same_field>
+    <description>AEGIS: Repeated failed logons for $(win.eventdata.targetUserName) on $(win.system.computer)</description>
+  </rule>
+
+  <rule id="100722" level="10">
+    <if_sid>60141</if_sid>
+    <field name="win.eventdata.targetSid" type="pcre2">^S-1-5-21-111111111-222222222-333333333-512$</field>
+    <description>AEGIS: $(win.eventdata.subjectUserName) added $(win.eventdata.memberName) to Domain Admins</description>
+  </rule>
+</group>
