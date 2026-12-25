@@ -12,9 +12,9 @@ At 14:08:20 UTC, all five requests appeared in the Wazuh archive under rule `100
 
 I repeated the test with a two-second pause. This time I found four earlier records in `previous_output` and the fifth in `full_log`. I could verify the result by counting the requests. The cause of the earlier burst behavior remains open.
 
-![Initial Telegram delivery for rule 100741](docs/alert.png)
+![Level 11 Telegram notification from synthetic manager validation, rule 100799](docs/alert.png)
 
-The screenshot records the initial web-alert test. The final notification policy forwards Wazuh levels 11–15. Rule 100741 remains level 7 and is available in Wazuh and the dashboard.
+The screenshot records the final synthetic manager validation with rule 100799 at level 11. The notification policy forwards Wazuh levels 11–15. Rule 100741 remains level 7 and is available in Wazuh and the dashboard.
 
 ## Lab layout
 
